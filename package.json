@@ -1,0 +1,18 @@
+{
+  "name": "bepsau",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bếp Sáu – website đặt cơm trưa văn phòng (React + Express + MySQL)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "db:reset": "npm --prefix server run db:reset",
+    "dev": "concurrently -n server,client -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "node scripts/test-all.mjs --api-only",
+    "test:all": "node scripts/test-all.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
