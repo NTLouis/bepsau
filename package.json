@@ -10,7 +10,8 @@
     "build": "npm --prefix client run build",
     "start": "npm --prefix server start",
     "test": "node scripts/test-all.mjs --api-only",
-    "test:all": "node scripts/test-all.mjs"
+    "test:all": "node scripts/test-all.mjs",
+    "test:railway": "node scripts/test-all.mjs --railway"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

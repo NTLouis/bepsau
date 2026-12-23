@@ -1,7 +1,23 @@
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
 
-export const DB_CONFIG = {
+// Trên Railway, chỉ kết nối dịch vụ MySQL được tham chiếu trong dự án.
+export const onRailway = Boolean(process.env.RAILWAY_PROJECT_ID);
+function railwayDatabase(value) {
+  let url;
+  try { url = new URL(value); }
+  catch { throw new Error('Cần cấu hình MYSQL_URL của dịch vụ MySQL.'); }
+  if (url.protocol !== 'mysql:' || !url.hostname || !url.username || url.pathname.length < 2) {
+    throw new Error('MYSQL_URL phải có dạng mysql://user:password@host:port/database');
+  }
+  return {
+    host: url.hostname.replace(/^\[|\]$/g, ''), port: Number(url.port || 3306),
+    user: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
+    database: decodeURIComponent(url.pathname.slice(1)),
+  };
+}
+
+export const DB_CONFIG = onRailway ? railwayDatabase(process.env.MYSQL_URL) : {
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || 'root',
@@ -14,7 +30,8 @@ export const pool = mysql.createPool({
   ...DB_CONFIG,
   charset: 'utf8mb4',
   dateStrings: true,
-  connectionLimit: 10,
+  connectionLimit: onRailway ? 5 : 10,
+  ...(onRailway ? { maxIdle: 2, idleTimeout: 30000 } : {}),
   decimalNumbers: true,
 });
 

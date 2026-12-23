@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
-import { one } from '../db/pool.js';
+import { randomBytes } from 'node:crypto';
+import { one, onRailway } from '../db/pool.js';
 import { HttpError, forbidden } from './http.js';
 
-const SECRET = process.env.JWT_SECRET || 'bepsau-dev-secret';
+const SECRET = process.env.JWT_SECRET || (onRailway ? randomBytes(32).toString('hex') : 'bepsau-dev-secret');
 
 export function signToken(user) {
   return jwt.sign({ id: user.id, role: user.role }, SECRET, { expiresIn: '7d' });

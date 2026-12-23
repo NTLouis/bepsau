@@ -2,10 +2,11 @@ import 'dotenv/config';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
-import { pool } from './db/pool.js';
+import { pool, onRailway } from './db/pool.js';
 import { upgradeSchema } from './db/upgrade.js';
 import { loadClock } from './lib/clock.js';
 import { optionalAuth } from './lib/auth.js';
@@ -23,6 +24,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '3mb' }));
+app.get('/health', (_req, res) => res.json({ ok: true }));
+let checkDeadlines;
+app.use('/api', (req, res, next) => checkDeadlines(req, res, next));
 app.use('/api', optionalAuth);
 
 app.use('/api/auth', authRoutes);
@@ -49,9 +53,23 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 ? 'Lỗi máy chủ, vui lòng thử lại' : err.message });
 });
 
-const PORT = Number(process.env.API_PORT || 4000); // không dùng PORT chung để tránh trùng cổng với Vite
+const PORT = Number((onRailway ? process.env.PORT : process.env.API_PORT) || 4000);
+
+async function prepareRailway() {
+  // MySQL có thể khởi động sau ứng dụng hoặc đang thức dậy từ chế độ ngủ.
+  for (let attempt = 0; ; attempt++) {
+    try { await pool.query('SELECT 1'); break; }
+    catch (e) {
+      if (attempt >= 10 || !['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'PROTOCOL_CONNECTION_LOST'].includes(e.code)) throw e;
+      await sleep(3000);
+    }
+  }
+  const { ensureDemoDatabase } = await import('./db/bootstrap.js');
+  await ensureDemoDatabase();
+}
 
 async function start() {
+  if (onRailway) await prepareRailway();
   try {
     await pool.query('SELECT 1 FROM settings LIMIT 1');
   } catch (e) {
@@ -62,8 +80,12 @@ async function start() {
   await upgradeSchema();
   await loadClock();
   const server = http.createServer(app);
-  initRealtime(server);
-  startJobs();
-  server.listen(PORT, process.env.API_HOST || '127.0.0.1', () => console.log(`✔ Máy chủ Bếp Sáu chạy tại http://localhost:${PORT}`));
+  const io = initRealtime(server);
+  checkDeadlines = startJobs({ sleepWhenIdle: onRailway, isConnected: () => io.engine.clientsCount > 0 });
+  const host = process.env.API_HOST || (onRailway ? '0.0.0.0' : '127.0.0.1');
+  server.listen(PORT, host, () => console.log(`✔ Máy chủ Bếp Sáu chạy tại http://${host}:${PORT}`));
 }
-start();
+start().catch((e) => {
+  console.error('Không thể khởi động Bếp Sáu:', e.code || e.message);
+  process.exit(1);
+});

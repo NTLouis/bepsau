@@ -85,15 +85,28 @@ function weightedSlot() {
 }
 
 async function main() {
+  if (process.env.RAILWAY_PROJECT_ID) throw new Error('Không chạy db:reset trên Railway.');
   const { database, ...server } = DB_CONFIG;
-  const admin = await mysql.createConnection({ ...server, multipleStatements: true, charset: 'utf8mb4' });
-  await admin.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-  await admin.end();
+  const admin = await mysql.createConnection({ ...server, charset: 'utf8mb4' });
+  try {
+    await admin.query('CREATE DATABASE IF NOT EXISTS ?? CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', [database]);
+  } finally {
+    await admin.end();
+  }
 
   const db = await mysql.createConnection({ ...DB_CONFIG, multipleStatements: true, charset: 'utf8mb4', dateStrings: true });
-  console.log('• Tạo bảng từ database/schema.sql');
-  await db.query(fs.readFileSync(SCHEMA, 'utf8'));
+  try {
+    console.log('• Tạo bảng từ database/schema.sql');
+    await db.query(fs.readFileSync(SCHEMA, 'utf8'));
+    await seedDemoData(db);
+  } finally {
+    await db.end();
+  }
+}
 
+// Chỉ ghi dữ liệu mẫu vào các bảng đã tạo. Hàm gọi chịu trách nhiệm quản lý kết nối.
+export async function seedDemoData(db) {
+  seed = 20261223;
   // Giờ demo mặc định sau reset: 10:15 hôm nay (Quản trị viên tắt được trong trang Giờ demo)
   const real = new Date();
   const demoNow = atTime(real, '10:15');
@@ -323,13 +336,15 @@ async function main() {
   await db.query('INSERT INTO notifications (user_id, order_id, title, body, is_read, created_at) VALUES (?,?,?,?,?,?)',
     [khach, null, 'Chào mừng đến Bếp Sáu!', 'Dùng mã CHAOBAN để được giảm 20% cho đơn từ 50.000đ.', 0, dt(addMin(today, 60 * 8))]);
 
-  await db.end();
   console.log(`✔ Xong: ${orders.length} đơn hàng, ${items.length} dòng món, ${reviews.length} đánh giá.`);
   console.log(`  Giờ demo đang đặt là 10:15 hôm nay (${dOnly(today)}).`);
 }
 
-main().catch((e) => {
-  console.error('✘ Lỗi khi tạo dữ liệu:', e.message);
-  if (e.code === 'ECONNREFUSED') console.error('  → MySQL chưa chạy. Hãy bật MySQL trong XAMPP Control Panel rồi chạy lại.');
-  process.exit(1);
-});
+// Chỉ lệnh db:reset gọi trực tiếp tệp này mới có quyền tạo lại các bảng.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error('✘ Lỗi khi tạo dữ liệu:', e.message);
+    if (e.code === 'ECONNREFUSED') console.error('  → MySQL chưa chạy. Hãy bật MySQL trong XAMPP Control Panel rồi chạy lại.');
+    process.exitCode = 1;
+  });
+}

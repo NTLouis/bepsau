@@ -14,6 +14,19 @@ Tệp khởi động kiểm tra MySQL trên cổng 3306, tìm XAMPP ở ổ C, D
 
 Khi cơ sở dữ liệu còn trống, ứng dụng nạp 3 bếp, 19 món, các tài khoản mẫu và lịch sử 30 ngày. Lần mở sau giữ dữ liệu cũ. Ảnh, biểu tượng và phông chữ nằm trong dự án.
 
+## Chạy trên Railway Free
+
+Một dịch vụ web phục vụ giao diện, API và Socket.IO trên cùng tên miền. Dịch vụ MySQL lưu dữ liệu riêng cho bản minh họa. Các tài khoản dùng thử bên dưới có cả quyền quản trị. Chỉ nhập dữ liệu giả định.
+
+1. Kiểm tra [gói Free của Railway](https://docs.railway.com/pricing/free-plan) và hạn mức còn lại. Tạo một dự án trống trong workspace miễn phí rồi thêm dịch vụ **MySQL**.
+2. Thêm dịch vụ web từ kho `NTLouis/bepsau`, nhánh `main`, dùng thư mục gốc. Railway dùng [Dockerfile](Dockerfile) để build và [railway.json](railway.json) để kiểm tra `/health`.
+3. Trong **Variables** của web, đặt `MYSQL_URL` thành `${{MySQL.MYSQL_URL}}` bằng tùy chọn tham chiếu đến dịch vụ MySQL nội bộ. Đặt `JWT_SECRET` bằng một chuỗi ngẫu nhiên riêng để giữ phiên đăng nhập qua các lần khởi động. Nếu thiếu, máy chủ sinh khóa tạm mỗi lần chạy.
+4. Triển khai rồi chọn **Settings → Networking → Generate Domain** trên dịch vụ web. Chỉ chia sẻ địa chỉ HTTPS của web. Giữ kết nối MySQL trong mạng riêng.
+
+Khi MySQL còn trống, ứng dụng tự tạo bảng và nạp dữ liệu mẫu một lần. Các lần triển khai sau giữ lại dữ liệu. Nếu cơ sở dữ liệu có bảng lạ hoặc thiếu bảng, ứng dụng sẽ dừng để tránh ghi nhầm. Không chạy `db:reset` trên Railway.
+
+Đóng các tab sau buổi demo để ngắt kết nối trực tiếp. Khi không có người truy cập, ứng dụng ngừng truy vấn định kỳ. Khi có người quay lại, ứng dụng xử lý đơn quá hạn trước khi trả dữ liệu. Lần truy cập đầu sau khi ngủ có thể mất vài giây.
+
 ## Dùng thử
 
 Ở [trang đăng nhập](http://localhost:5173/dang-nhap), mở **Tài khoản dùng thử** và chọn một vai trò để điền sẵn. Mở từng tab mới từ thanh địa chỉ để dùng nhiều vai trò trên một trình duyệt. Mỗi tab giữ phiên đăng nhập riêng. Giỏ hàng của khách đã đăng nhập được lưu theo tài khoản trên máy.
@@ -60,7 +73,8 @@ npm run install:all
 
 - `npm run dev` chạy React với Vite tại [localhost:5173](http://localhost:5173) và Express với Socket.IO ở cổng `API_PORT` (mặc định 4000).
 - `npm run build` rồi `npm start` chạy bản đã đóng gói trên một cổng tại [localhost:4000](http://localhost:4000) nếu dùng cấu hình mặc định. Dừng phiên phát triển trước khi dùng lại cổng.
-- `npm test` chạy 39 ca máy chủ, gồm các trường hợp nhiều người cùng sửa đơn nhóm hoặc giao hàng đồng thời. `npm run test:all` còn biên dịch web và chạy 18 ca trên Chromium, gồm kiểm tra hộp thoại, bố cục điện thoại, phí giao và tình trạng món. Cần Python 3 và cài Playwright cùng Chromium một lần trước khi chạy.
+- `npm test` chạy 42 ca máy chủ, gồm xử lý đồng thời và tạm ngừng tác vụ khi không có người truy cập. `npm run test:all` còn biên dịch web và chạy 18 ca trên Chromium, gồm kiểm tra hộp thoại, bố cục điện thoại, phí giao và tình trạng món. Cần Python 3 và cài Playwright cùng Chromium một lần trước khi chạy.
+- `npm run test:railway` chạy cùng bộ kiểm thử trên máy cục bộ với cấu hình mô phỏng Railway. Lệnh kiểm tra thêm việc nạp cơ sở dữ liệu trống, cổng web, `/health` và giữ dữ liệu sau khi khởi động lại.
 
 ```powershell
 python -m pip install playwright

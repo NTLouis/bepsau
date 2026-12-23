@@ -4,7 +4,7 @@ import { useApp } from '../lib/app.jsx';
 import { Field, ErrorBox } from './ui.jsx';
 
 export function AddressForm({ wards, initial, onSaved, onCancel, submitLabel = 'Lưu địa chỉ', allowedWardIds }) {
-  const { user } = useApp();
+  const { user, config } = useApp();
   const [f, setF] = useState(initial || { label: 'Công ty', recipientName: user?.fullName || '', recipientPhone: user?.phone || '', street: '', wardId: '', isDefault: false });
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -16,6 +16,7 @@ export function AddressForm({ wards, initial, onSaved, onCancel, submitLabel = '
   const list = allowedWardIds ? wards.filter((w) => allowedWardIds.includes(w.id)) : wards;
   return (
     <form onSubmit={submit}>
+      {config?.sharedDemo && <p className="info-box">Đơn hàng chỉ để minh họa. Hãy dùng tên, số điện thoại và địa chỉ giả định.</p>}
       <ErrorBox error={err} />
       <div className="grid2">
         <Field label="Tên gợi nhớ"><input className="input" name="address-label" autoComplete="off" value={f.label} onChange={set('label')} placeholder="Công ty, Nhà riêng…" /></Field>

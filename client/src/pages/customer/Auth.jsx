@@ -49,7 +49,7 @@ export function Login() {
 }
 
 export function Register() {
-  const { login } = useApp();
+  const { login, config } = useApp();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const [f, setF] = useState({ fullName: '', phone: '', email: '', password: '', confirm: '' });
@@ -70,6 +70,7 @@ export function Register() {
     <main className="auth-box">
       <div className="panel rim">
         <h1>Đăng ký tài khoản</h1>
+        {config?.sharedDemo && <p className="info-box">Đây là bản dùng thử chung. Hãy nhập thông tin giả định và dùng mật khẩu riêng cho bản thử.</p>}
         <form onSubmit={submit}>
           <ErrorBox error={err} />
           <Field label="Họ tên"><input className="input" name="name" autoComplete="name" value={f.fullName} onChange={set('fullName')} required /></Field>

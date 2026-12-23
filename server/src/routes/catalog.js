@@ -1,6 +1,6 @@
 // Dữ liệu công khai: phường, cửa hàng, thực đơn, khung giờ, đánh giá món
 import { Router } from 'express';
-import { q, one, pool, DB_CONFIG } from '../db/pool.js';
+import { q, one, pool, DB_CONFIG, onRailway } from '../db/pool.js';
 import { ah, notFound } from '../lib/http.js';
 import { listSlots } from '../lib/slots.js';
 import { clockInfo } from '../lib/clock.js';
@@ -9,6 +9,7 @@ import { MIN_SUBTOTAL, FREE_SHIP_SUBTOTAL, FAIL_REASONS, STATUS_LABEL, SLOTS, OR
 const r = Router();
 
 r.get('/config', (_req, res) => res.json({
+  sharedDemo: onRailway,
   testMode: /^bepsau_test_[a-z0-9_]+$/.test(DB_CONFIG.database),
   clock: clockInfo(), minSubtotal: MIN_SUBTOTAL, freeShipSubtotal: FREE_SHIP_SUBTOTAL,
   failReasons: FAIL_REASONS, statusLabel: STATUS_LABEL, slots: SLOTS, orderLeadMinutes: ORDER_LEAD_MINUTES,
