@@ -18,7 +18,7 @@ Khi cơ sở dữ liệu còn trống, ứng dụng nạp 3 bếp, 19 món, các
 
 Một dịch vụ web phục vụ giao diện, API và Socket.IO trên cùng tên miền. Dịch vụ MySQL lưu dữ liệu riêng cho bản minh họa. Các tài khoản dùng thử bên dưới có cả quyền quản trị. Chỉ nhập dữ liệu giả định.
 
-1. Kiểm tra [gói Free của Railway](https://docs.railway.com/pricing/free-plan) và hạn mức còn lại. Tạo một dự án trống trong workspace miễn phí rồi thêm dịch vụ **MySQL**.
+1. Kiểm tra [gói Free của Railway](https://docs.railway.com/pricing/free-plan) và hạn mức còn lại. Tạo một dự án trống trong workspace miễn phí rồi thêm dịch vụ **MySQL**. Giữ tên mặc định để ứng dụng kết nối qua địa chỉ riêng `mysql.railway.internal`.
 2. Thêm dịch vụ web từ kho `NTLouis/bepsau`, nhánh `main`, dùng thư mục gốc. Railway dùng [Dockerfile](Dockerfile) để build và [railway.json](railway.json) để kiểm tra `/health`.
 3. Trong **Variables** của web, đặt `MYSQL_URL` thành `${{MySQL.MYSQL_URL}}` bằng tùy chọn tham chiếu đến dịch vụ MySQL nội bộ. Đặt `JWT_SECRET` bằng một chuỗi ngẫu nhiên riêng để giữ phiên đăng nhập qua các lần khởi động. Nếu thiếu, máy chủ sinh khóa tạm mỗi lần chạy.
 4. Triển khai rồi chọn **Settings → Networking → Generate Domain** trên dịch vụ web. Chỉ chia sẻ địa chỉ HTTPS của web. Giữ kết nối MySQL trong mạng riêng.

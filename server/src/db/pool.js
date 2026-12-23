@@ -14,6 +14,8 @@ function railwayDatabase(value) {
     host: url.hostname.replace(/^\[|\]$/g, ''), port: Number(url.port || 3306),
     user: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
     database: decodeURIComponent(url.pathname.slice(1)),
+    // MySQL 8: chỉ lấy khóa của dịch vụ MySQL nội bộ qua mạng riêng WireGuard của Railway.
+    allowPublicKeyRetrieval: url.hostname.toLowerCase() === 'mysql.railway.internal',
   };
 }
 
